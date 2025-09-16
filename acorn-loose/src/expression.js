@@ -313,6 +313,8 @@ lp.parseExprAtom = function() {
 
   case tt._class:
     return this.parseClass(false)
+  case tt._struct:
+    return this.parseStruct(false)
 
   case tt._function:
     node = this.startNode()

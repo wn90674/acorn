@@ -850,6 +850,7 @@ export const tokTypes: {
   _this: TokenType
   _super: TokenType
   _class: TokenType
+  _struct: TokenType
   _extends: TokenType
   _export: TokenType
   _import: TokenType

@@ -27,8 +27,8 @@ const ecma5AndLessKeywords = "break case catch continue debugger default do else
 
 export const keywords = {
   5: ecma5AndLessKeywords,
-  "5module": ecma5AndLessKeywords + " export import",
-  6: ecma5AndLessKeywords + " const class extends export import super"
+  "5module": ecma5AndLessKeywords + " export import struct",
+  6: ecma5AndLessKeywords + " const class extends export import super struct"
 }
 
 export const keywordRelationalOperator = /^in(stanceof)?$/

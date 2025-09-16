@@ -149,6 +149,9 @@ pp.parseStatement = function(context, topLevel, exports) {
   case tt._class:
     if (context) this.unexpected()
     return this.parseClass(node, true)
+  case tt._struct:
+    if (context) this.unexpected()
+    return this.parseStruct(node, true)
   case tt._if: return this.parseIfStatement(node)
   case tt._return: return this.parseReturnStatement(node)
   case tt._switch: return this.parseSwitchStatement(node)
@@ -700,6 +703,38 @@ pp.parseClass = function(node, isStatement) {
   return this.finishNode(node, isStatement ? "ClassDeclaration" : "ClassExpression")
 }
 
+// Struct extend
+pp.parseStruct = function(node, isStatement) {
+  this.next()
+  const oldStrict = this.strict
+  this.strict = true
+
+  this.parseClassId(node, isStatement)
+  this.parseClassSuper(node)
+  const privateNameMap = this.enterClassBody()
+  const classBody = this.startNode()
+  let hadConstructor = false
+  classBody.body = []
+  this.expect(tt.braceL)
+  while (this.type !== tt.braceR) {
+    const element = this.parseClassElement(node.superClass !== null)
+    if (element) {
+      classBody.body.push(element)
+      if (element.type === "MethodDefinition" && element.kind === "constructor") {
+        if (hadConstructor) this.raiseRecoverable(element.start, "Duplicate constructor in the same class")
+        hadConstructor = true
+      } else if (element.key && element.key.type === "PrivateIdentifier" && isPrivateNameConflicted(privateNameMap, element)) {
+        this.raiseRecoverable(element.key.start, `Identifier '#${element.key.name}' has already been declared`)
+      }
+    }
+  }
+  this.strict = oldStrict
+  this.next()
+  node.body = this.finishNode(classBody, "StructBody")
+  this.exitClassBody()
+  return this.finishNode(node, isStatement ? "StructDeclaration" : "StructExpression")
+}
+
 pp.parseClassElement = function(constructorAllowsSuper) {
   if (this.eat(tt.semi)) return null
 
@@ -1014,6 +1049,9 @@ pp.parseExportDefaultDeclaration = function() {
   } else if (this.type === tt._class) {
     let cNode = this.startNode()
     return this.parseClass(cNode, "nullableID")
+  } else if (this.type === tt._struct) {
+    let cNode = this.startNode()
+    return this.parseStruct(cNode, "nullableID")
   } else {
     let declaration = this.parseMaybeAssign()
     this.semicolon()

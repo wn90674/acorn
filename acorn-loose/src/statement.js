@@ -185,6 +185,8 @@ lp.parseStatement = function() {
 
   case tt._class:
     return this.parseClass(true)
+  case tt._struct:
+    return this.parseStruct(true)
 
   case tt._import:
     if (this.options.ecmaVersion > 10) {
@@ -315,6 +317,36 @@ lp.parseClass = function(isStatement) {
   this.semicolon()
   this.finishNode(node.body, "ClassBody")
   return this.finishNode(node, isStatement ? "ClassDeclaration" : "ClassExpression")
+}
+
+// Struct extend
+lp.parseStruct = function(isStatement) {
+  let node = this.startNode()
+  this.next()
+  if (this.tok.type === tt.name) node.id = this.parseIdent()
+  else if (isStatement === true) node.id = this.dummyIdent()
+  else node.id = null
+  node.superClass = this.eat(tt._extends) ? this.parseExpression() : null
+  node.body = this.startNode()
+  node.body.body = []
+  this.pushCx()
+  let indent = this.curIndent + 1, line = this.curLineStart
+  this.eat(tt.braceL)
+  if (this.curIndent + 1 < indent) { indent = this.curIndent; line = this.curLineStart }
+  while (!this.closes(tt.braceR, indent, line)) {
+    const element = this.parseClassElement()
+    if (element) node.body.body.push(element)
+  }
+  this.popCx()
+  if (!this.eat(tt.braceR)) {
+    // If there is no closing brace, make the node span to the start
+    // of the next token (this is useful for Tern)
+    this.last.end = this.tok.start
+    if (this.options.locations) this.last.loc.end = this.tok.loc.start
+  }
+  this.semicolon()
+  this.finishNode(node.body, "StructBody")
+  return this.finishNode(node, isStatement ? "StructDeclaration" : "StructExpression")
 }
 
 lp.parseClassElement = function() {
@@ -497,6 +529,8 @@ lp.parseExport = function() {
       node.declaration = this.parseFunction(fNode, "nullableID", isAsync)
     } else if (this.tok.type === tt._class) {
       node.declaration = this.parseClass("nullableID")
+    } else if (this.tok.type === tt._struct) {
+      node.declaration = this.parseStruct("nullableID")
     } else {
       node.declaration = this.parseMaybeAssign()
       this.semicolon()

@@ -497,6 +497,8 @@ pp.parseExprAtom = function(refDestructuringErrors, forInit, forNew) {
 
   case tt._class:
     return this.parseClass(this.startNode(), false)
+  case tt._struct:
+    return this.parseStruct(this.startNode(), false)
 
   case tt._new:
     return this.parseNew()

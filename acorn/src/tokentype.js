@@ -137,6 +137,7 @@ export const types = {
   _this: kw("this", startsExpr),
   _super: kw("super", startsExpr),
   _class: kw("class", startsExpr),
+  _struct: kw("struct", startsExpr),
   _extends: kw("extends", beforeExpr),
   _export: kw("export"),
   _import: kw("import", startsExpr),
